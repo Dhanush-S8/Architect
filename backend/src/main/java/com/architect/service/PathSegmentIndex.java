@@ -135,12 +135,18 @@ public final class PathSegmentIndex {
     // ─── normalisation helpers ────────────────────────────────────────────────
 
     /**
-     * Replace {pathVar} with *, collapse duplicate slashes, strip trailing slash.
-     * Example: /api/users/{id}/orders becomes /api/users/{@literal *}/orders
+     * Replace path variables with *, collapse duplicate slashes, strip trailing slash.
+     * Handles both param styles so endpoints from every supported framework match:
+     * <ul>
+     *   <li>{@code {id}} — Spring / Flask / FastAPI</li>
+     *   <li>{@code :id}  — Express / Rails / Gin / Chi</li>
+     * </ul>
+     * Example: /api/users/{id}/orders and /api/users/:id/orders both become /api/users/{@literal *}/orders
      */
     static String normalisePath(String path) {
         if (path == null) return "";
-        String p = path.replaceAll("\\{[^}]+}", "*")
+        String p = path.replaceAll("\\{[^}]+}", "*")      // {id}, {userId}
+                       .replaceAll("(^|/):[^/]+", "$1*")   // :id, :userId (colon-style params)
                        .replaceAll("/+", "/");
         if (p.length() > 1 && p.endsWith("/")) p = p.substring(0, p.length() - 1);
         return p;
